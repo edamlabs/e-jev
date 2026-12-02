@@ -4,11 +4,16 @@ services:
     image: ejev-h2o:local
     container_name: h2o
     hostname: h2o
-    restart: unless-stopped
+    # e-arbiter starts it (`make gpu-h2o` / `gpu-decide` → `arbiter run`), after putting vLLM to sleep; a restart policy
+    # would revive it beside a waking vLLM, outside the arbiter.
+    restart: "no"
     ipc: host
     labels:
       e-core.category: "ai"
       e-core.port: "45165"
+      # e-arbiter: an exclusive tenant — every elastic engine (vLLM) sleeps while it runs. vLLM inside takes GPU_UTIL 0.78 of the 24 GiB card: 18.7 GiB.
+      arbiter.class: "exclusive"
+      arbiter.request: "18.7GiB"
     ports:
       # 45165 — H2O-Lightning-4B decision model (ai)
       - "${H2O_PORT:-45165}:8741"

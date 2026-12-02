@@ -4,7 +4,7 @@ IMAGE    ?= ghcr.io/damvolkov/e-jev:latest
 COMPOSE  ?= $(HOME)/.config/compose
 UNITS    ?= $(HOME)/.config/systemd/user
 SERVICES ?= ejev
-### the card is one: these are installed, never enabled — `gpu-*` decides who holds it.
+### the card is one: these are created, never started by systemd — e-arbiter starts them (`gpu-*` → `arbiter run`).
 GPU_SERVICES ?= clef h2o
 H2O_IMAGE ?= ejev-h2o:local
 TYPESAFE_NODE ?= @typesafe-ai/n8n-nodes-typesafe-ai@0.9.0
@@ -85,11 +85,12 @@ pull: ## this machine: the weights of the GPU backends into the shared data dir 
 	@docker run --rm -v $(COMPOSE)/data:/d busybox sh -c 'mkdir -p /d/models && chown 65534 /d/models'
 	@docker run --rm -e JEV_BACKENDS=$(or $(ARGS),clef-flash,h2o-lightning-4b) -v $(COMPOSE)/data/models:/models $(IMAGE) ejev pull
 
-deploy: build pull ## install compose dirs + systemd units; enable and (re)start ejev, install the GPU backends disabled
+deploy: build pull ## install compose dirs + systemd units; enable and (re)start ejev; the GPU backends created, for e-arbiter to start
 	@for s in $(SERVICES) $(GPU_SERVICES); do mkdir -p $(COMPOSE)/$$s && cp deploy/$$s/compose.yml $(COMPOSE)/$$s/compose.yml && cp deploy/systemd/$$s.service $(UNITS)/$$s.service; done
 	@docker run --rm -v $(COMPOSE)/data:/d busybox sh -c 'mkdir -p /d/ejev /d/h2o/cache && chmod 777 /d/ejev /d/h2o/cache'
 	@systemctl --user daemon-reload
-	@systemctl --user enable $(addsuffix .service,$(SERVICES))
+	@systemctl --user enable $(addsuffix .service,$(SERVICES) $(GPU_SERVICES))
+	@systemctl --user start $(addsuffix .service,$(GPU_SERVICES))
 	@systemctl --user restart $(addsuffix .service,$(SERVICES))
 	@printf "$(GREEN)✓ deployed: $(SERVICES)$(RESET)\n"
 
@@ -117,28 +118,28 @@ strata: ## install the Strata compose dir + unit, never enabled: the card owner 
 	@systemctl --user daemon-reload
 	@printf "$(GREEN)✓ strata unit installed (disabled) — make gpu-human to hand it the card$(RESET)\n"
 
-gpu-teach: ## default pattern: the house vLLM (Gemma) on the card, ejev reads it — decision models off
-	@systemctl --user stop clef.service h2o.service strata.service
+gpu-teach: ## default pattern: the house vLLM (Gemma) on the card, ejev reads it — decision models stopped, e-arbiter wakes vLLM
+	@docker stop clef h2o >/dev/null 2>&1 || true
+	@systemctl --user stop strata.service
 	@rm -f $(COMPOSE)/ejev/.env
-	@systemctl --user start vllm.service
 	@systemctl --user restart ejev.service
-	@printf "$(GREEN)✓ vllm + ejev up — make gpu-h2o or gpu-decide hands the card to a decision model$(RESET)\n"
+	@printf "$(GREEN)✓ decision models stopped: e-arbiter wakes vLLM, ejev reads it — make gpu-h2o or gpu-decide hands the card over$(RESET)\n"
 
-gpu-h2o: ## H2O-Lightning-4B on the card, vLLM stopped, ejev answers through it
-	@systemctl --user stop vllm.service clef.service strata.service
+gpu-h2o: ## H2O-Lightning-4B on the card: e-arbiter puts vLLM to sleep and starts it, ejev answers through it
+	@docker stop clef >/dev/null 2>&1 || true
 	@echo JEV_BACKENDS=h2o-lightning-4b > $(COMPOSE)/ejev/.env
-	@systemctl --user start h2o.service
+	@docker exec e-arbiter arbiter run h2o
 	@systemctl --user restart ejev.service
 	@printf "$(GREEN)✓ h2o + ejev up (warm-up takes minutes: /ready names the backends) — make gpu-teach to go back$(RESET)\n"
 
-gpu-decide: ## Clef-Flash on the card, vLLM stopped, ejev answers through it
-	@systemctl --user stop vllm.service h2o.service strata.service
+gpu-decide: ## Clef-Flash on the card: e-arbiter puts vLLM to sleep and starts it, ejev answers through it
+	@docker stop h2o >/dev/null 2>&1 || true
 	@echo JEV_BACKENDS=clef-flash > $(COMPOSE)/ejev/.env
-	@systemctl --user start clef.service
+	@docker exec e-arbiter arbiter run clef
 	@systemctl --user restart ejev.service
 	@printf "$(GREEN)✓ clef + ejev up — make gpu-teach to go back$(RESET)\n"
 
-gpu-human: ## Strata on the card: 125B chat for webui/coders/cortexdb; jev stays up, its GPU routes degrade by design
+gpu-human: ## Strata on the card: 125B chat for webui/coders/cortexdb; it takes vLLM's identity (port 45100, alias vllm), so vLLM is stopped, not slept
 	@systemctl --user stop vllm.service clef.service h2o.service
 	@systemctl --user start strata.service ejev.service
 	@printf "$(GREEN)✓ strata + jev up — webui on http://localhost:45300, OpenAI base http://strata:8080/v1$(RESET)\n"

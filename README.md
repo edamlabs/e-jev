@@ -70,11 +70,13 @@ curl -s localhost:45160/v1/systemone -H 'content-type: application/json' -d '{
 Answers are H2O's own calibration until you fit e-jev's: `ejev calibrate FILE --backend h2o-lightning-4b`.
 
 For this machine, `make deploy` installs e-jev as a systemd --user unit under `~/.config/compose`, reading the house
-vLLM (Gemma 4 26B-A4B); the GPU backends are installed, never enabled, and `gpu-*` switches e-jev to them:
+vLLM (Gemma 4 26B-A4B); the GPU backends are created, never started by systemd: they are
+[e-arbiter](https://github.com/edamlabs/e-arbiter) exclusive tenants (`arbiter.class: exclusive`, `arbiter.request`:
+clef 8 GiB, h2o 18.7 GiB), and `gpu-*` switches e-jev to them through it:
 
-    make gpu-teach    # default: vLLM on the card, ejev reads it
-    make gpu-h2o      # H2O-Lightning-4B on the card, vLLM stopped, e-jev answers through it
-    make gpu-decide   # Clef-Flash on the card, vLLM stopped
+    make gpu-teach    # default: decision models stopped, e-arbiter wakes vLLM, ejev reads it
+    make gpu-h2o      # e-arbiter puts vLLM to sleep and starts H2O-Lightning-4B, e-jev answers through it
+    make gpu-decide   # the same with Clef-Flash
 
 A backend that is down degrades to a failing route: the fleet boots and serves what it can, and reopens a backend
 once its server returns. `JEV_DECISION_LOG` records every answered question (state, scores, backend) as JSONL — the
