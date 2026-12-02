@@ -4,11 +4,16 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
     container_name: clef
     hostname: clef
-    restart: unless-stopped
+    # e-arbiter starts it (`make gpu-h2o` / `gpu-decide` → `arbiter run`), after putting vLLM to sleep; a restart policy
+    # would revive it beside a waking vLLM, outside the arbiter.
+    restart: "no"
     ipc: host
     labels:
       e-core.category: "ai"
       e-core.port: "45164"
+      # e-arbiter: an exclusive tenant — every elastic engine (vLLM) sleeps while it runs. Clef-Flash Q4_K_M at 32k: 6.9 GB weights+KV (2026-10-14), 8.5 GiB measured live with its context (2026-12-02).
+      arbiter.class: "exclusive"
+      arbiter.request: "9GiB"
     ports:
       # 45164 — Clef-Flash decision model (ai)
       - "${CLEF_PORT:-45164}:8080"

@@ -35,6 +35,17 @@ Hard to reverse, surprising without context, the result of a real trade-off. New
 - **Rejected.** Gitignored materialization (the api template's): the Dockerfile and CI would need the checkout.
   The common `State` tree: Litestar's state already is the app's tree; a second one is ceremony.
 
+## 2026-12-02 · e-arbiter hands the card over, not systemd
+
+- **Decision.** clef and h2o become e-arbiter `exclusive` tenants (clef 9 GiB, h2o 18.7 GiB); their units only create
+  the containers (`up --no-start`), `restart: "no"`, and `gpu-h2o` / `gpu-decide` call `arbiter run`: the arbiter
+  puts vLLM to sleep (weights to RAM, 1.7 s back) and starts the model once the card is ready; `gpu-teach` stops them
+  and the arbiter wakes vLLM. `gpu-human` keeps stopping vLLM: Strata takes vLLM's identity (port 45100, alias vllm).
+- **Evidence.** e-arbiter v0.1.1 live on the 4090: an exclusive (moss, 14 GiB) admitted in 8.7 s with vLLM asleep, vLLM
+  awake on its exit; a restart policy or a systemd `up` would start a model outside the arbiter, beside a waking vLLM.
+- **Rejected.** `systemctl stop vllm.service` (the old `gpu-*`): a cold vLLM start costs minutes, a wake 1.7 s; and the
+  arbiter is the one writer of the card.
+
 ## 2026-11-10 · e-jev stops owning the house vLLM deployment
 
 - **Decision.** `deploy/vllm/` and `vllm.service` leave the repo; `make deploy` installs `ejev` enabled and the GPU
