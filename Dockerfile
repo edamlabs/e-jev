@@ -8,7 +8,7 @@ COPY src /app/src
 RUN uv sync --frozen --no-dev --no-editable
 
 ##### DEPLOY #####
-FROM python:3.14-slim-trixie AS deploy
+FROM python:3.15-slim-trixie AS deploy
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 HF_HOME=/models/.hf
 COPY --from=builder /app/.venv .venv
