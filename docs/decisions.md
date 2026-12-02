@@ -37,7 +37,7 @@ Hard to reverse, surprising without context, the result of a real trade-off. New
 
 ## 2026-12-02 · e-arbiter hands the card over, not systemd
 
-- **Decision.** clef and h2o become e-arbiter `exclusive` tenants (clef 8 GiB, h2o 18.7 GiB); their units only create
+- **Decision.** clef and h2o become e-arbiter `exclusive` tenants (clef 9 GiB, h2o 18.7 GiB); their units only create
   the containers (`up --no-start`), `restart: "no"`, and `gpu-h2o` / `gpu-decide` call `arbiter run`: the arbiter
   puts vLLM to sleep (weights to RAM, 1.7 s back) and starts the model once the card is ready; `gpu-teach` stops them
   and the arbiter wakes vLLM. `gpu-human` keeps stopping vLLM: Strata takes vLLM's identity (port 45100, alias vllm).

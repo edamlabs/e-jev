@@ -72,7 +72,7 @@ Answers are H2O's own calibration until you fit e-jev's: `ejev calibrate FILE --
 For this machine, `make deploy` installs e-jev as a systemd --user unit under `~/.config/compose`, reading the house
 vLLM (Gemma 4 26B-A4B); the GPU backends are created, never started by systemd: they are
 [e-arbiter](https://github.com/edamlabs/e-arbiter) exclusive tenants (`arbiter.class: exclusive`, `arbiter.request`:
-clef 8 GiB, h2o 18.7 GiB), and `gpu-*` switches e-jev to them through it:
+clef 9 GiB, h2o 18.7 GiB), and `gpu-*` switches e-jev to them through it:
 
     make gpu-teach    # default: decision models stopped, e-arbiter wakes vLLM, ejev reads it
     make gpu-h2o      # e-arbiter puts vLLM to sleep and starts H2O-Lightning-4B, e-jev answers through it

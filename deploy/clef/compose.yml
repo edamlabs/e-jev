@@ -11,9 +11,9 @@ services:
     labels:
       e-core.category: "ai"
       e-core.port: "45164"
-      # e-arbiter: an exclusive tenant — every elastic engine (vLLM) sleeps while it runs. Clef-Flash Q4_K_M at 32k context measured 6.9 GB (2026-10-14); 8 GiB with its batch.
+      # e-arbiter: an exclusive tenant — every elastic engine (vLLM) sleeps while it runs. Clef-Flash Q4_K_M at 32k: 6.9 GB weights+KV (2026-10-14), 8.5 GiB measured live with its context (2026-12-02).
       arbiter.class: "exclusive"
-      arbiter.request: "8GiB"
+      arbiter.request: "9GiB"
     ports:
       # 45164 — Clef-Flash decision model (ai)
       - "${CLEF_PORT:-45164}:8080"
