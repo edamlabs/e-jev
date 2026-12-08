@@ -1,5 +1,5 @@
 # Bench-only image: stock vLLM 0.30.0 + h2oai/vllm @b05cc29 (per-request two-way attention), verified file by file.
-FROM vllm/vllm-openai:v0.34.0
+FROM vllm/vllm-openai:v0.35.0
 ARG FORK=b05cc29ab813895947954c268c4ec41ca0da1306
 ENV PIP_NO_CACHE_DIR=1
 RUN pip install "transformers==5.20.2" "torchcodec==0.17.0"
